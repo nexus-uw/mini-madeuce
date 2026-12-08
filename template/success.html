@@ -11,11 +11,11 @@
   <main>
    <h5> fabricated successfully</h5>
    <a id="short_url" href="{{ .URL }}" referrerpolicy="no-referrer" target="_blank" rel="noopener">{{ .URL }}</a>
-   <div id="onion_url">(onion <code>{{ .Onion }}</code>)</div>
+   {{if .Onion}}<div id="onion_url">(onion <code>{{ .OnionURL }}</code>)</div>{{end}}
 
    <a href='/' id="go_back_home_url">return to home to create another shortie</a>
   </main>
-   {{template "footer"}}
+   {{template "footer" .}}
 
 </body>
 </html>

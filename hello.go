@@ -22,9 +22,18 @@ var parsedTemplates *template.Template
 var host = os.Getenv("HOST")
 var onion = os.Getenv("ONION")
 
-type SucessData struct {
-	URL   string
+// PageData is passed to every page template. Onion is the hidden-service
+// host from the ONION env var, read once at startup (empty if unset).
+type PageData struct {
 	Onion string
+}
+
+var pageData = PageData{Onion: onion}
+
+type SucessData struct {
+	PageData
+	URL      string
+	OnionURL string // onion shortie url, e.g. http://<onion>/<id>
 }
 
 func parseTemplates() {
@@ -81,8 +90,9 @@ func createShortie(w http.ResponseWriter, r *http.Request) {
 		}
 
 		d := SucessData{
-			URL:   fmt.Sprintf("%s://%s/%s", proto, host, id),
-			Onion: fmt.Sprintf("http://%s/%s", onion, id),
+			PageData: pageData,
+			URL:      fmt.Sprintf("%s://%s/%s", proto, host, id),
+			OnionURL: fmt.Sprintf("http://%s/%s", onion, id),
 		}
 		t.Execute(w, d)
 	} else {
@@ -97,13 +107,13 @@ func handleMain(w http.ResponseWriter, r *http.Request) {
 	if r.Method == "GET" {
 		if r.URL.Path == "/" {
 			t := parsedTemplates.Lookup("index.html")
-			t.Execute(w, nil)
+			t.Execute(w, pageData)
 			// todo: set cache header on this
 		} else if r.URL.Path == "/ping" {
 			w.Write([]byte("pong\n"))
 		} else if r.URL.Path == "/about" {
 			t := parsedTemplates.Lookup("about.html")
-			t.Execute(w, nil)
+			t.Execute(w, pageData)
 		} else if shortieReg.MatchString(r.URL.Path) {
 			// look up path
 			id := strings.Split(r.URL.Path, "/")[1]
@@ -126,7 +136,7 @@ func handleMain(w http.ResponseWriter, r *http.Request) {
 			} else {
 				// 404
 				t := parsedTemplates.Lookup("404.html")
-				t.Execute(w, nil)
+				t.Execute(w, pageData)
 				return
 			}
 		} else {
